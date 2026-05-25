@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FakeScope — Fake News Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1c1c28;
+      --border: #2a2a3d;
+      --accent: #ff3c6f;
+      --accent2: #00e5b0;
+      --accent3: #ffe066;
+      --text: #e8e8f0;
+      --muted: #7070a0;
+      --fake-color: #ff3c6f;
+      --real-color: #00e5b0;
+      --unsure-color: #ffe066;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,60,111,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,60,111,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 60px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .logo-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      padding: 5px 14px;
+      border-radius: 2px;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 6vw, 4.2rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 0.5px;
+    }
+
+    /* Input card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      padding: 16px;
+      resize: vertical;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .word-count {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      padding: 13px 28px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.18s;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #ff6090;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(255,60,111,0.35);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    /* Sample buttons */
+    .samples {
+      margin-bottom: 28px;
+    }
+
+    .samples p {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .sample-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sample-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      padding: 7px 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.5px;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    /* Loading */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .loading.active { display: block; }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Results */
+    #results {
+      display: none;
+      animation: fadeUp 0.4s ease;
+    }
+
+    #results.visible { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Verdict */
+    .verdict-card {
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .verdict-card.fake {
+      background: rgba(255,60,111,0.08);
+      border: 1px solid rgba(255,60,111,0.3);
+    }
+
+    .verdict-card.real {
+      background: rgba(0,229,176,0.07);
+      border: 1px solid rgba(0,229,176,0.3);
+    }
+
+    .verdict-card.unsure {
+      background: rgba(255,224,102,0.07);
+      border: 1px solid rgba(255,224,102,0.3);
+    }
+
+    .verdict-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .verdict-card.fake .verdict-label { color: var(--fake-color); }
+    .verdict-card.real .verdict-label { color: var(--real-color); }
+    .verdict-card.unsure .verdict-label { color: var(--unsure-color); }
+
+    .verdict-title {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 6px;
+    }
+
+    .verdict-card.fake .verdict-title { color: var(--fake-color); }
+    .verdict-card.real .verdict-title { color: var(--real-color); }
+    .verdict-card.unsure .verdict-title { color: var(--unsure-color); }
+
+    .verdict-explanation {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+
+    /* Gauge */
+    .gauge-wrap {
+      margin-top: 24px;
+    }
+
+    .gauge-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .gauge-track {
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(0.22,1,0.36,1);
+      width: 0%;
+    }
+
+    .fake .gauge-fill { background: linear-gradient(90deg, #ff3c6f, #ff7a9a); }
+    .real .gauge-fill { background: linear-gradient(90deg, #00e5b0, #66ffd4); }
+    .unsure .gauge-fill { background: linear-gradient(90deg, #ffe066, #fff3a3); }
+
+    /* Signal grid */
+    .signal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .signal-grid { grid-template-columns: 1fr; }
+    }
+
+    .signal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .signal-card h3 {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .signal-value {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .signal-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* Tags */
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.68rem;
+      padding: 4px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .tag.fake { background: rgba(255,60,111,0.15); color: var(--fake-color); }
+    .tag.real { background: rgba(0,229,176,0.12); color: var(--real-color); }
+    .tag.neutral { background: var(--surface2); color: var(--muted); }
+
+    /* Error */
+    .error-msg {
+      display: none;
+      background: rgba(255,60,111,0.1);
+      border: 1px solid rgba(255,60,111,0.3);
+      border-radius: 8px;
+      padding: 16px 20px;
+      color: var(--fake-color);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 60px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    footer a {
+      color: var(--accent2);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-badge">AI-Powered Analysis</div>
+      <h1>FakeScope</h1>
+      <p class="subtitle">// Detect misinformation in seconds</p>
+    </header>
+
+    <div class="samples">
+      <p>Try a sample →</p>
+      <div class="sample-btns">
+        <button class="sample-btn" onclick="loadSample('fake1')">🔴 Fake Sample 1</button>
+        <button class="sample-btn" onclick="loadSample('fake2')">🔴 Fake Sample 2</button>
+        <button class="sample-btn" onclick="loadSample('real1')">🟢 Real Sample 1</button>
+        <button class="sample-btn" onclick="loadSample('real2')">🟢 Real Sample 2</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="news-input">Paste news article or headline</label>
+      <textarea
+        id="news-input"
+        placeholder="Paste a news headline, paragraph, or full article here..."
+        oninput="updateWordCount()"
+      ></textarea>
+      <div class="word-count"><span id="wc">0</span> words</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="analyze-btn" onclick="analyze()">
+          ⚡ Analyze Now
+        </button>
+        <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p style="color:var(--muted);font-family:'Space Mono',monospace;font-size:0.8rem">Scanning for signals...</p>
+    </div>
+
+    <div class="error-msg" id="error-msg"></div>
+
+    <div id="results">
+      <div class="verdict-card" id="verdict-card">
+        <div class="verdict-label" id="verdict-label">Verdict</div>
+        <div class="verdict-title" id="verdict-title">—</div>
+        <div class="verdict-explanation" id="verdict-explanation"></div>
+        <div class="gauge-wrap">
+          <div class="gauge-label">
+            <span>CREDIBLE</span>
+            <span id="prob-label">50% fake probability</span>
+            <span>FAKE</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill" id="gauge-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="signal-grid">
+        <div class="signal-card">
+          <h3>Fake Indicators</h3>
+          <div class="signal-value" id="sig-fake-count" style="color:var(--fake-color)">0</div>
+          <div class="signal-sub">suspicious phrases</div>
+          <div class="tag-list" id="fake-tags"></div>
+        </div>
+        <div class="signal-card">
+          <h3>Credibility Signals</h3>
+          <div class="signal-value" id="sig-real-count" style="color:var(--real-color)">0</div>
+          <div class="signal-sub">credible references</div>
+          <div class="tag-list" id="real-tags"></div>
+        </div>
+        <div class="signal-card">
+          <h3>Caps Ratio</h3>
+          <div class="signal-value" id="sig-caps" style="color:var(--accent3)">0%</div>
+          <div class="signal-sub">uppercase letters</div>
+        </div>
+        <div class="signal-card">
+          <h3>Text Stats</h3>
+          <div class="signal-value" id="sig-words" style="color:var(--text)">0</div>
+          <div class="signal-sub" id="sig-stats-sub">words · 0 avg sent. len</div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>FakeScope v1.0 — Uses heuristic NLP signals &amp; indicator dictionaries<br/>
+      <a href="https://github.com" target="_blank">GitHub</a> · Built with Python + Flask + Vanilla JS</p>
+    </footer>
+  </div>
+
+  <script>
+    const BACKEND_URL = "http://localhost:5000"; // Change for production
+
+    const SAMPLES = {
+      fake1: "SHOCKING: Doctors HATE this one weird trick that CURES diabetes in 3 days! Big Pharma doesn't want you to know the TRUTH. Share before this gets DELETED! The mainstream media is LYING to you about this miracle cure that has been SUPPRESSED for decades. Wake up sheeple!!!",
+      fake2: "BREAKING: Deep state crisis actors exposed in massive government cover-up! Bombshell evidence proves the new world order is behind the secret agenda. They don't want you to know what's really happening. This undeniable proof will shock you. Spread the word before it's CENSORED!",
+      real1: "According to a study published in the New England Journal of Medicine, researchers found that regular physical exercise reduces the risk of cardiovascular disease by approximately 35%. The peer-reviewed research, conducted by scientists at Harvard University, analyzed data from over 10,000 participants over five years.",
+      real2: "The Department of Health released an official statement confirming that the new vaccine has completed clinical trials. Data suggests a 92% efficacy rate based on systematic review of 15,000 participants. Experts say the evidence indicates the treatment is both safe and effective, according to multiple published reports.",
+    };
+
+    function loadSample(key) {
+      document.getElementById('news-input').value = SAMPLES[key];
+      updateWordCount();
+    }
+
+    function updateWordCount() {
+      const text = document.getElementById('news-input').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('wc').textContent = words;
+    }
+
+    function clearAll() {
+      document.getElementById('news-input').value = '';
+      document.getElementById('wc').textContent = '0';
+      document.getElementById('results').classList.remove('visible');
+      document.getElementById('error-msg').classList.remove('visible');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent = '⚠ ' + msg;
+      el.classList.add('visible');
+    }
+
+    async function analyze() {
+      const text = document.getElementById('news-input').value.trim();
+      if (!text) { showError("Please paste some text to analyze."); return; }
+      if (text.length < 10) { showError("Text is too short. Please provide at least a sentence."); return; }
+
+      document.getElementById('error-msg').classList.remove('visible');
+      document.getElementById('results').classList.remove('visible');
+      document.getElementById('loading').classList.add('active');
+      document.getElementById('analyze-btn').disabled = true;
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Server error');
+        }
+
+        const data = await res.json();
+        renderResults(data);
+      } catch (e) {
+        showError(e.message || 'Could not connect to backend. Make sure the Flask server is running on port 5000.');
+      } finally {
+        document.getElementById('loading').classList.remove('active');
+        document.getElementById('analyze-btn').disabled = false;
+      }
+    }
+
+    function renderResults(data) {
+      const vc = document.getElementById('verdict-card');
+      const classMap = { 'LIKELY FAKE': 'fake', 'LIKELY REAL': 'real', 'UNCERTAIN': 'unsure' };
+      const cls = classMap[data.verdict] || 'unsure';
+
+      vc.className = 'verdict-card ' + cls;
+      document.getElementById('verdict-label').textContent = 'Verdict';
+      document.getElementById('verdict-title').textContent = data.verdict;
+      document.getElementById('verdict-explanation').textContent = data.explanation;
+      document.getElementById('prob-label').textContent = `${data.fake_probability}% fake probability`;
+
+      // Gauge
+      const fill = document.getElementById('gauge-fill');
+      fill.className = 'gauge-fill';
+      setTimeout(() => { fill.style.width = data.fake_probability + '%'; }, 50);
+
+      // Signals
+      const s = data.signals;
+      document.getElementById('sig-fake-count').textContent = s.fake_indicators_found.length;
+      document.getElementById('sig-real-count').textContent = s.credible_indicators_found.length;
+      document.getElementById('sig-caps').textContent = s.caps_ratio_percent + '%';
+      document.getElementById('sig-words').textContent = s.word_count;
+      document.getElementById('sig-stats-sub').textContent = `words · ${s.avg_sentence_length} avg sent. len`;
+
+      // Tags
+      const fakeTags = document.getElementById('fake-tags');
+      fakeTags.innerHTML = s.fake_indicators_found.slice(0, 5)
+        .map(t => `<span class="tag fake">${t}</span>`).join('');
+
+      const realTags = document.getElementById('real-tags');
+      realTags.innerHTML = s.credible_indicators_found.slice(0, 5)
+        .map(t => `<span class="tag real">${t}</span>`).join('');
+
+      document.getElementById('results').classList.add('visible');
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  </script>
+</body>
+</html>
